@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>矩形波导魔T系统 - ESR实验仿真平台 V8</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(180deg, #f8f9fa 0%, #ffffff 30%, #f0f4f8 100%);
+            min-height: 100vh;
+            color: #2c3e50;
+            overflow: auto;
+        }
+        #scale-outer {
+            position: relative;
+            margin: 0 auto;
+        }
+        #scale-inner {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 1440px;
+            margin-left: -720px;
+            transform-origin: top center;
+        }
+        .header {
+            text-align: center;
+            padding: 10px 6px;
+            background: linear-gradient(90deg, #1a5276, #2980b9);
+            border-bottom: 3px solid #3498db;
+        }
+        .header h1 {
+            font-size: 20px;
+            color: #fff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            letter-spacing: 1px;
+        }
+        .header p { color: #aed6f1; margin-top: 3px; font-size: 11px; }
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px;
+            max-width: 1440px;
+            margin: 0 auto;
+            align-items: flex-start;
+        }
+        .left-panel { flex: 3; min-width: 720px; }
+        .right-panel { flex: 1; min-width: 300px; max-width: 360px; }
+        .panel {
+            background: rgba(255,255,255,0.95);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid #d5dbdb;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 10px;
+        }
+        .panel-title {
+            font-size: 14px;
+            color: #1a5276;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        .panel-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: #3498db;
+            border-radius: 2px;
+        }
+        .waveguide-container {
+            position: relative;
+            width: 100%;
+            height: 560px;
+            background: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #d5dbdb;
+        }
+        .control-group {
+            margin-bottom: 8px;
+            padding: 8px 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+        }
+        .control-label {
+            display: block;
+            margin-bottom: 3px;
+            font-weight: 700;
+            color: #2c3e50;
+            font-size: 12px;
+        }
+        .control-value {
+            display: inline-block;
+            background: #3498db;
+            color: #fff;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 5px;
+            font-weight: 700;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            border-radius: 3px;
+            background: #d5dbdb;
+            outline: none;
+            -webkit-appearance: none;
+            margin: 4px 0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(52,152,219,0.4);
+            border: 2px solid #fff;
+        }
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: #fff;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            transition: all 0.25s;
+            margin: 2px;
+            box-shadow: 0 2px 4px rgba(52,152,219,0.25);
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(52,152,219,0.35);
+            background: linear-gradient(135deg, #2980b9, #1a5276);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #ecf0f1, #d5dbdb);
+            color: #2c3e50;
+            border: 1px solid #bdc3c7;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; background: #bdc3c7; }
+        .status-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 4px;
+            margin-top: 5px;
+        }
+        .status-item {
+            background: #f8f9fa;
+            padding: 5px;
+            border-radius: 5px;
+            text-align: center;
+            border: 1px solid #e8e8e8;
+            height: 58px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .status-label { font-size: 9px; color: #7f8c8d; margin-bottom: 2px; }
+        .status-value { font-size: 13px; font-weight: 700; color: #2980b9; }
+        .status-unit { font-size: 9px; color: #95a5a6; }
+        .oscilloscope {
+            width: 100%;
+            height: 200px;
+            background: #0a0a0a;
+            border-radius: 6px;
+            border: 1px solid #333;
+            position: relative;
+            overflow: hidden;
+        }
+        .oscilloscope-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0,255,0,0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,0,0.08) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .oscilloscope-canvas {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        .oscilloscope-label {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            font-size: 9px;
+            line-height: 1.4;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        .component-info {
+            background: #eaf2f8;
+            border: 1px solid #aed6f1;
+            border-radius: 5px;
+            padding: 5px;
+            margin-top: 4px;
+            font-size: 10px;
+            line-height: 1.4;
+            color: #2c3e50;
+        }
+        .component-info strong { color: #1a5276; }
+        .warning-box {
+            background: #fef9e7;
+            border: 1px solid #f9e79f;
+            border-radius: 5px;
+            padding: 6px;
+            margin-top: 6px;
+            font-size: 11px;
+            color: #b7950b;
+        }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 5px;
+            font-size: 10px;
+            color: #5d6d7e;
+        }
+        .legend-item { display: flex; align-items: center; gap: 3px; }
+        .legend-color { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.1); }
+        #logPanelV8 {
+            height: 80px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            padding: 6px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 1.5;
+            border: 1px solid #e8e8e8;
+        }
+        .scope-split {
+            display: flex;
+            gap: 6px;
+            height: 100%;
+        }
+        .scope-panel {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        .scope-panel-title {
+            position: absolute;
+            top: 3px;
+            right: 5px;
+            font-size: 9px;
+            color: #0f0;
+            background: rgba(0,0,0,0.5);
+            padding: 1px 4px;
+            border-radius: 2px;
+            z-index: 5;
+        }
+        @media (max-width: 1100px) {
+            .main-container { flex-direction: column; }
+            .left-panel, .right-panel { min-width: auto; max-width: none; }
+        }
+    </style>
+</head>
+<body>
+    <div id="scale-outer">
+        <div id="scale-inner">
+            <div class="header">
+                <h1>🔬 矩形波导魔T系统 - 电子自旋共振实验仿真平台 V8</h1>
+                <p>信号源→隔离器→衰减器→波长计→H臂(3)输入 | E臂(4)输出 | 2臂样品腔 | 1臂单螺调配器</p>
+            </div>
+
+            <div class="main-container">
+                <div class="left-panel">
+                    <div class="panel">
+                        <div class="panel-title">魔T波导系统结构图 (微波传输动态演示)</div>
+                        <div class="waveguide-container">
+                            <svg class="waveguide-svg" id="waveguideSvg" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet">
+                                <defs>
+                                    <linearGradient id="metalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#bdc3c7"/>
+                                        <stop offset="50%" style="stop-color:#d5dbdb"/>
+                                        <stop offset="100%" style="stop-color:#bdc3c7"/>
+                                    </linearGradient>
+                                    <filter id="glow3">
+                                        <feGaussianBlur stdDeviation="2" result="blur"/>
+                                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                                    </filter>
+                                    <marker id="arrBlue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                                        <polygon points="0 0, 8 3, 0 6" fill="#2980b9"/>
+                                    </marker>
+                                    <marker id="arrOrange" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                                        <polygon points="0 0, 8 3, 0 6" fill="#e67e22"/>
+                                    </marker>
+                                </defs>
+                                <pattern id="gridLight" width="20" height="20" patternUnits="userSpaceOnUse">
+                                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(0,0,0,0.04)" stroke-width="1"/>
+                                </pattern>
+                                <rect width="900" height="560" fill="url(#gridLight)"/>
+
+                                <g transform="translate(300, 420)">
+                                    <rect x="0" y="0" width="60" height="50" rx="4" fill="url(#metalGrad)" stroke="#7f8c8d" stroke-width="1.5"/>
+                                    <text x="30" y="20" text-anchor="middle" fill="#2c3e50" font-size="10" font-weight="bold">信号源</text>
+                                    <text x="30" y="35" text-anchor="middle" fill="#27ae60" font-size="9">9.37GHz</text>
+                                    <text x="30" y="46" text-anchor="middle" fill="#27ae60" font-size="8">DH1121B</text>
+                                </g>
+                                <g transform="translate(300, 360)">
+                                    <rect x="0" y="0" width="60" height="40" rx="3" fill="#ecf0f1" stroke="#e74c3c" stroke-width="1.5"/>
+                                    <text x="30" y="16" text-anchor="middle" fill="#2c3e50" font-size="9">隔离器</text>
+                                    <path d="M 15 28 L 30 24 L 30 32 Z" fill="#e74c3c"/>
+                                    <line x1="35" y1="24" x2="35" y2="32" stroke="#e74c3c" stroke-width="1.5"/>
+                                </g>
+                                <g transform="translate(300, 300)">
+                                    <rect x="0" y="0" width="60" height="40" rx="3" fill="#ecf0f1" stroke="#f39c12" stroke-width="1.5"/>
+                                    <text x="30" y="16" text-anchor="middle" fill="#2c3e50" font-size="9">衰减器</text>
+                                    <rect x="15" y="24" width="30" height="4" fill="#f39c12"/>
+                                    <text x="30" y="36" text-anchor="middle" fill="#f39c12" font-size="8">0dB</text>
+                                </g>
+                                <g transform="translate(300, 240)">
+                                    <rect x="0" y="0" width="60" height="40" rx="3" fill="#ecf0f1" stroke="#3498db" stroke-width="1.5"/>
+                                    <text x="30" y="15" text-anchor="middle" fill="#2c3e50" font-size="9">波长计</text>
+                                    <circle cx="30" cy="28" r="6" fill="none" stroke="#3498db" stroke-width="1"/>
+                                    <line x1="30" y1="28" x2="30" y2="23" stroke="#3498db" stroke-width="1"/>
+                                </g>
+                                <g id="signalFlowMain">
+                                    <path d="M 330 410 L 330 365" stroke="#27ae60" stroke-width="1.5" marker-end="url(#arrBlue)" opacity="0.7">
+                                        <animate attributeName="opacity" values="0.7;0.2;0.7" dur="1.2s" repeatCount="indefinite"/>
+                                    </path>
+                                    <path d="M 330 350 L 330 305" stroke="#27ae60" stroke-width="1.5" marker-end="url(#arrBlue)" opacity="0.7">
+                                        <animate attributeName="opacity" values="0.7;0.2;0.7" dur="1.2s" repeatCount="indefinite" begin="0.2s"/>
+                                    </path>
+                                    <path d="M 330 290 L 330 245" stroke="#27ae60" stroke-width="1.5" marker-end="url(#arrBlue)" opacity="0.7">
+                                        <animate attributeName="opacity" values="0.7;0.2;0.7" dur="1.2s" repeatCount="indefinite" begin="0.4s"/>
+                                    </path>
+                                    <path d="M 330 230 L 330 195" stroke="#27ae60" stroke-width="1.5" marker-end="url(#arrBlue)" opacity="0.7">
+                                        <animate attributeName="opacity" values="0.7;0.2;0.7" dur="1.2s" repeatCount="indefinite" begin="0.6s"/>
+                                    </path>
+                                </g>
+
+                                <g id="magicT" transform="translate(280, 120)">
+                                    <!-- H臂 -->
+                                    <rect x="30" y="75" width="40" height="50" fill="url(#metalGrad)" stroke="#27ae60" stroke-width="2"/>
+                                    <text x="50" y="105" text-anchor="middle" fill="#2c3e50" font-size="12" font-weight="bold">3</text>
+                                    <text x="50" y="118" text-anchor="middle" fill="#27ae60" font-size="10">H臂</text>
+
+                                    <!-- E臂 -->
+                                    <rect x="30" y="-50" width="40" height="50" fill="url(#metalGrad)" stroke="#f39c12" stroke-width="2"/>
+                                    <text x="50" y="-28" text-anchor="middle" fill="#2c3e50" font-size="12" font-weight="bold">4</text>
+                                    <text x="50" y="-15" text-anchor="middle" fill="#f39c12" font-size="10">E臂→检波</text>
+
+                                    <!-- 臂2：样品谐振腔（原臂1，现标为2） -->
+                                    <rect x="110" y="30" width="200" height="40" fill="url(#metalGrad)" stroke="#3498db" stroke-width="2"/>
+                                    <text x="210" y="45" text-anchor="middle" fill="#2c3e50" font-size="11" font-weight="bold">2</text>
+                                    <text x="210" y="58" text-anchor="middle" fill="#3498db" font-size="9">样品谐振腔</text>
+
+                                    <!-- 样品DPPH：宽度3.3px，中心对齐 -->
+                                    <rect id="dppSampleV8" x="183.35" y="25" width="3.3" height="20" fill="#8B4513" stroke="#d4a017" stroke-width="1"/>
+                                    <text id="dppSampleTextV8" x="185" y="58" text-anchor="middle" fill="#d4a017" font-size="8">DPPH</text>
+
+                                    <!-- 活塞：宽度3px，rect从x=-3到0，transform使右边缘(短路平面)对齐110+pistonPosition -->
+                                    <g id="pistonV8" transform="translate(260, 30)">
+                                        <rect x="-3" y="2" width="3" height="36" fill="#555" stroke="#2c3e50" stroke-width="1.5"/>
+                                        <line x1="-1.5" y1="2" x2="-1.5" y2="-15" stroke="#2c3e50" stroke-width="1.5"/>
+                                        <text x="-1.5" y="-22" text-anchor="middle" fill="#2c3e50" font-size="9">活塞</text>
+                                    </g>
+
+                                    <!-- 臂1：单螺调配器（原臂2，现标为1） -->
+                                    <rect x="-100" y="30" width="100" height="40" fill="url(#metalGrad)" stroke="#9b59b6" stroke-width="2"/>
+                                    <text x="-50" y="45" text-anchor="middle" fill="#2c3e50" font-size="11" font-weight="bold">1</text>
+                                    <text x="-50" y="58" text-anchor="middle" fill="#9b59b6" font-size="9">单螺调配器</text>
+
+                                    <!-- 单螺调配器探针：向下伸入腔体 -->
+                                    <g id="screwAssemblyV8" transform="translate(-50, 20)">
+                                        <line x1="0" y1="0" x2="0" y2="10" stroke="#9b59b6" stroke-width="3" id="probeNeedleV8"/>
+                                        <text x="0" y="-18" text-anchor="middle" fill="#9b59b6" font-size="9" font-weight="bold">深度调节</text>
+                                        <line x1="-40" y1="10" x2="40" y2="10" stroke="#7f8c8d" stroke-width="2"/>
+                                        <circle cx="0" cy="10" r="5" fill="#9b59b6" id="probePosV8"/>
+                                        <text x="0" y="28" text-anchor="middle" fill="#9b59b6" font-size="8">位置调节(纵向)</text>
+                                    </g>
+                                    <g transform="translate(-120, 30)">
+                                        <rect x="0" y="5" width="20" height="30" fill="#95a5a6" stroke="#7f8c8d" stroke-width="1"/>
+                                        <text x="10" y="48" text-anchor="middle" fill="#5d6d7e" font-size="8">匹配负载</text>
+                                    </g>
+
+                                    <!-- 魔T中心 -->
+                                    <rect x="20" y="20" width="60" height="60" rx="4" fill="#d5dbdb" stroke="#2980b9" stroke-width="2.5" filter="url(#glow3)"/>
+                                    <text x="50" y="45" text-anchor="middle" fill="#1a5276" font-size="13" font-weight="bold">魔T</text>
+                                    <text x="50" y="60" text-anchor="middle" fill="#5d6d7e" font-size="8">微波桥</text>
+                                    <line x1="50" y1="-60" x2="50" y2="140" stroke="rgba(0,0,0,0.12)" stroke-width="1" stroke-dasharray="4,3"/>
+                                    <text x="55" y="-52" fill="rgba(0,0,0,0.35)" font-size="8">对称面</text>
+                                </g>
+                                <g transform="translate(310, 60)">
+                                    <line x1="20" y1="0" x2="20" y2="30" stroke="#f39c12" stroke-width="2" stroke-dasharray="4,2"/>
+                                    <rect x="5" y="-35" width="30" height="35" rx="3" fill="#ecf0f1" stroke="#f39c12" stroke-width="1.5"/>
+                                    <text x="20" y="-15" text-anchor="middle" fill="#2c3e50" font-size="9">检波器</text>
+                                    <text x="20" y="-5" text-anchor="middle" fill="#f39c12" font-size="8">晶体检波</text>
+                                </g>
+
+                                <g transform="translate(740, 20)">
+                                    <rect x="0" y="0" width="150" height="90" rx="6" fill="rgba(255,255,255,0.95)" stroke="#2980b9" stroke-width="1.5"/>
+                                    <text x="75" y="18" text-anchor="middle" fill="#1a5276" font-size="12" font-weight="bold">系统参数</text>
+                                    <text x="8" y="36" fill="#2c3e50" font-size="10">波导: BJ-100 (22.86×10.16mm)</text>
+                                    <text x="8" y="52" fill="#2c3e50" font-size="10">工作频率: 9.37 GHz</text>
+                                    <text x="8" y="68" fill="#2c3e50" font-size="10" id="lambdaGDisplay">波导波长 λg ≈ 44.8 mm</text>
+                                    <text x="8" y="84" fill="#2c3e50" font-size="10">DPPH g因子: 2.0036</text>
+                                </g>
+                                <g transform="translate(740, 120)">
+                                    <rect x="0" y="0" width="150" height="100" rx="6" fill="rgba(255,255,255,0.95)" stroke="#9b59b6" stroke-width="1.5"/>
+                                    <text x="75" y="18" text-anchor="middle" fill="#9b59b6" font-size="12" font-weight="bold">魔T端口说明</text>
+                                    <text x="8" y="36" fill="#2c3e50" font-size="10">• 端口3 (H臂): 信号输入端</text>
+                                    <text x="8" y="52" fill="#2c3e50" font-size="10">• 端口4 (E臂): 检波器输出端</text>
+                                    <text x="8" y="68" fill="#2c3e50" font-size="10">• 端口1: 单螺调配器+负载</text>
+                                    <text x="8" y="84" fill="#2c3e50" font-size="10">• 端口2: 矩形样品谐振腔</text>
+                                </g>
+                                <g transform="translate(740, 230)">
+                                    <rect x="0" y="0" width="150" height="75" rx="6" fill="rgba(255,255,255,0.95)" stroke="#27ae60" stroke-width="1.5"/>
+                                    <text x="75" y="16" text-anchor="middle" fill="#27ae60" font-size="11" font-weight="bold">信号链路</text>
+                                    <text x="8" y="34" fill="#2c3e50" font-size="10">源→隔离→衰减→波长计</text>
+                                    <text x="8" y="50" fill="#2c3e50" font-size="10">→H臂(端口3)</text>
+                                    <text x="8" y="68" fill="#f39c12" font-size="9">隔离器保护信号源</text>
+                                </g>
+
+                                <!-- E臂场分布区 - 下沿与信号源下沿(470)对齐 -->
+                                <g transform="translate(480, 340)">
+                                    <rect x="0" y="0" width="250" height="130" rx="8" fill="rgba(255,255,255,0.95)" stroke="#3498db" stroke-width="2"/>
+                                    <text x="125" y="16" text-anchor="middle" fill="#1a5276" font-size="11" font-weight="bold">E臂(端口4) TE₁₀ 场分布</text>
+                                    <foreignObject x="5" y="20" width="240" height="105">
+                                        <canvas id="fieldCanvasV8" style="width:100%;height:100%;"></canvas>
+                                    </foreignObject>
+                                </g>
+
+                                <g id="waveAnimGroup" style="pointer-events:none;"></g>
+                                <g id="standingWaveGroup" style="pointer-events:none;"></g>
+                            </svg>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item"><div class="legend-color" style="background:#27ae60"></div><span>入射波(实线)</span></div>
+                            <div class="legend-item"><div class="legend-color" style="background:#9b59b6"></div><span>臂1反射(虚线←)</span></div>
+                            <div class="legend-item"><div class="legend-color" style="background:#2980b9"></div><span>臂2反射(虚线←)</span></div>
+                            <div class="legend-item"><div class="legend-color" style="background:#f39c12"></div><span>E臂叠加输出</span></div>
+                            <div class="legend-item"><div class="legend-color" style="background:#3498db"></div><span>驻波谐振</span></div>
+                            <div class="legend-item"><div class="legend-color" style="background:#e67e22"></div><span>行波(失谐)</span></div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-title">示波器显示 (Y-T模式 / X-Y模式)</div>
+                        <div class="oscilloscope">
+                            <div class="oscilloscope-grid"></div>
+                            <div class="scope-split">
+                                <div class="scope-panel">
+                                    <div class="scope-panel-title">Y-T 模式</div>
+                                    <canvas class="oscilloscope-canvas" id="scopeCanvasYT"></canvas>
+                                </div>
+                                <div class="scope-panel">
+                                    <div class="scope-panel-title">X-Y 模式</div>
+                                    <canvas class="oscilloscope-canvas" id="scopeCanvasXY"></canvas>
+                                </div>
+                            </div>
+                            <div class="oscilloscope-label">
+                                CH1: 扫场信号 B=B₀+Bₘsin(ωt) (绿)<br>
+                                CH2: ESR吸收(黄实)/微分(品红虚)<br>
+                                X-Y: B(横轴) vs 信号(纵轴)
+                            </div>
+                        </div>
+                        <div class="warning-box" id="esrWarning">
+                            ⚠️ 请先调节微波桥至平衡状态，才能观察到清晰的ESR信号！
+                        </div>
+                        <div style="margin-top:6px;">
+                            <button class="btn" onclick="toggleESRV8()" id="esrBtnV8" disabled>▶ 开启ESR扫描</button>
+                            <button class="btn btn-secondary" onclick="clearScopeV8()">⌫ 清屏</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="right-panel">
+                    <div class="panel">
+                        <div class="panel-title">单螺调配器控制 (端口1)</div>
+                        <div class="control-group">
+                            <label class="control-label">
+                                探针插入深度 (电抗调节)
+                                <span class="control-value" id="depthValueV8">5.0 mm</span>
+                            </label>
+                            <input type="range" id="probeDepthV8" min="0" max="10" step="0.1" value="5">
+                            <div style="display:flex; justify-content:space-between; font-size:9px; color:#7f8c8d;">
+                                <span>0mm (浅→弱反射)</span><span>10mm (深→强反射)</span>
+                            </div>
+                            <div class="component-info">
+                                <strong>原理：</strong>探针垂直插入波导宽壁中心，深度改变等效并联电纳，调节反射系数|Γ₁|。
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label">
+                                探针纵向位置 (相位调节)
+                                <span class="control-value" id="positionValueV8">25.0 mm</span>
+                            </label>
+                            <input type="range" id="probePositionV8" min="0" max="50" step="0.5" value="25">
+                            <div style="display:flex; justify-content:space-between; font-size:9px; color:#7f8c8d;">
+                                <span>0mm</span><span>25mm</span><span>50mm</span>
+                            </div>
+                            <div class="component-info">
+                                <strong>原理：</strong>移动Δz产生相位变化Δφ=2β·Δz，使两臂反射波在E臂反相(180°)。
+                            </div>
+                        </div>
+                        <button class="btn" onclick="autoBalanceV8()">🎯 自动平衡</button>
+                        <button class="btn btn-secondary" onclick="resetTunerV8()">↺ 重置</button>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-title">谐振腔活塞控制 (端口2)</div>
+                        <div class="control-group">
+                            <label class="control-label">
+                                短路活塞位置 (腔长调节)
+                                <span class="control-value" id="pistonValueV8">190.0 mm</span>
+                            </label>
+                            <input type="range" id="pistonPositionV8" min="150" max="200" step="0.5" value="190">
+                            <div style="display:flex; justify-content:space-between; font-size:9px; color:#7f8c8d;">
+                                <span>150mm</span><span>175mm</span><span>200mm</span>
+                            </div>
+                            <div class="component-info">
+                                <strong>原理：</strong>腔长L=n·λg/2时形成驻波谐振，样品处于磁场最强处。
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label">
+                                样品位置 (50~120mm)
+                                <span class="control-value" id="samplePosValueV8">90.0 mm</span>
+                            </label>
+                            <input type="range" id="samplePositionV8" min="50" max="120" step="0.5" value="90">
+                            <div style="display:flex; justify-content:space-between; font-size:9px; color:#7f8c8d;">
+                                <span>50mm</span><span id="sampleMaxLabel">120mm</span><span>120mm</span>
+                            </div>
+                            <div class="component-info">
+                                <strong>原理：</strong>样品在驻波场中移动，处于磁场最强处（电场波节）时耦合最强。
+                            </div>
+                        </div>
+                        <button class="btn" onclick="tuneCavityV8()">📡 调谐腔体</button>
+                        <button class="btn btn-secondary" onclick="resetCavityV8()">↺ 重置</button>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-title">微波桥状态监测</div>
+                        <div class="status-display">
+                            <div class="status-item">
+                                <div class="status-label">臂1反射|Γ₁|</div>
+                                <div class="status-value" id="gamma1V8">0.50</div>
+                                <div class="status-unit">幅度</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">臂2反射|Γ₂|</div>
+                                <div class="status-value" id="gamma2V8">0.50</div>
+                                <div class="status-unit">幅度</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">相位差Δφ</div>
+                                <div class="status-value" id="phaseDiffV8">90°</div>
+                                <div class="status-unit">度</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">E臂输出功率</div>
+                                <div class="status-value" id="outputPowerV8">50</div>
+                                <div class="status-unit">%</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">桥平衡度</div>
+                                <div class="status-value" id="balanceDegreeV8">50</div>
+                                <div class="status-unit">%</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">干涉类型</div>
+                                <div class="status-value" id="interferenceTypeV8">部分</div>
+                                <div class="status-unit">相消/相长</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">腔体增强</div>
+                                <div class="status-value" id="cavityEnhanceV8">0</div>
+                                <div class="status-unit">谐振因子</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">驻波场位置</div>
+                                <div class="status-value" id="fieldPosV8">--</div>
+                                <div class="status-unit">波腹/波节</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-title">操作日志</div>
+                        <div id="logPanelV8">
+                            <div style="color:#27ae60;">[系统] 魔T波导系统仿真平台 V8 已启动</div>
+                            <div style="color:#7f8c8d;">[提示] 调节活塞形成驻波，移动样品至磁场波腹</div>
+                            <div style="color:#7f8c8d;">[提示] 调节单螺调配器使微波桥达到平衡</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // ==================== 物理常数与波导参数 ====================
+        const params = {
+            frequency: 9.37e9,
+            waveguideWidth: 22.86e-3,
+            waveguideHeight: 10.16e-3,
+            c: 3e8,
+            mu_B: 9.274e-24,
+            h: 6.626e-34,
+            g_dpp: 2.0036
+        };
+        function calcWaveguideParams() {
+            const lambda0 = params.c / params.frequency;
+            const lambda_c = 2 * params.waveguideWidth;
+            const lambda_g = lambda0 / Math.sqrt(1 - (lambda0/lambda_c)**2);
+            const beta = 2 * Math.PI / lambda_g;
+            return { lambda0, lambda_c, lambda_g, beta };
+        }
+        const wg = calcWaveguideParams();
+
+        // ==================== 状态管理 ====================
+        let state = {
+            probeDepth: 5.0,
+            probePosition: 25.0,
+            pistonPosition: 190.0,
+            samplePosition: 90.0,
+            isBalanced: false,
+            esrActive: false,
+            bridgeBalance: 0.5,
+            outputPower: 50,
+            esrEnabled: false,
+            cavityEnhancement: 0.02,
+            fieldPosition: '--',
+            resonantMode: 0,
+            lastResonant: false
+        };
+        let currentPhysics = { gamma1: 0.5, phase1: 0, gamma2: 0.5, phase2: 0, deltaPhase: 90 };
+
+        // ==================== DOM 引用 ====================
+        const depthSlider = document.getElementById('probeDepthV8');
+        const positionSlider = document.getElementById('probePositionV8');
+        const pistonSlider = document.getElementById('pistonPositionV8');
+        const sampleSlider = document.getElementById('samplePositionV8');
+        const esrBtn = document.getElementById('esrBtnV8');
+        const esrWarning = document.getElementById('esrWarning');
+        const depthValue = document.getElementById('depthValueV8');
+        const positionValue = document.getElementById('positionValueV8');
+        const pistonValue = document.getElementById('pistonValueV8');
+        const samplePosValue = document.getElementById('samplePosValueV8');
+        const sampleMaxLabel = document.getElementById('sampleMaxLabel');
+
+        // ==================== 日志系统 ====================
+        function log(msg, type='info') {
+            const logPanel = document.getElementById('logPanelV8');
+            const div = document.createElement('div');
+            const time = new Date().toLocaleTimeString('zh-CN', {hour12:false});
+            div.innerHTML = `<span style="color:#95a5a6">[${time}]</span> ${msg}`;
+            if (type === 'warn') div.style.color = '#f39c12';
+            if (type === 'success') div.style.color = '#27ae60';
+            if (type === 'error') div.style.color = '#e74c3c';
+            logPanel.appendChild(div);
+            logPanel.scrollTop = logPanel.scrollHeight;
+        }
+
+        // ==================== 样品位置限制函数 ====================
+        function clampSamplePosition() {
+            const minPos = 50;
+            const maxPos = 120;
+            if (state.samplePosition < minPos) {
+                state.samplePosition = minPos;
+                sampleSlider.value = minPos;
+                samplePosValue.textContent = minPos.toFixed(1) + ' mm';
+            }
+            if (state.samplePosition > maxPos) {
+                state.samplePosition = maxPos;
+                sampleSlider.value = maxPos;
+                samplePosValue.textContent = maxPos.toFixed(1) + ' mm';
+            }
+            if (state.samplePosition > state.pistonPosition) {
+                state.samplePosition = state.pistonPosition;
+                sampleSlider.value = state.pistonPosition;
+                samplePosValue.textContent = state.pistonPosition.toFixed(1) + ' mm';
+            }
+            sampleSlider.min = 50;
+            sampleSlider.max = Math.min(120, state.pistonPosition);
+            sampleMaxLabel.textContent = Math.min(120, state.pistonPosition).toFixed(0) + 'mm';
+        }
+
+        // ==================== 核心物理模型 ====================
+        function updatePhysics() {
+            const { probeDepth, probePosition, pistonPosition, samplePosition } = state;
+            const halfWave = wg.lambda_g * 1000 / 2;
+
+            const n = Math.max(1, Math.round(pistonPosition / halfWave));
+            const targetLen = n * halfWave;
+            const cavityDetuning = Math.abs(pistonPosition - targetLen);
+
+            const cavityQ = cavityDetuning < 3 ? Math.exp(-cavityDetuning * cavityDetuning / 2) : 0.02;
+
+            const gamma1_mag = cavityDetuning < 3 ? 0.85 : 0.2;
+            const gamma1_phase = ((pistonPosition / halfWave) * 180) % 360;
+
+            const gamma2_mag = Math.min(probeDepth / 10.0, 0.95);
+            const gamma2_phase = ((probePosition / (wg.lambda_g * 1000)) * 360) % 360;
+
+            let deltaPhase = Math.abs(gamma1_phase - gamma2_phase);
+            deltaPhase = deltaPhase > 180 ? 360 - deltaPhase : deltaPhase;
+
+            const magBalance = 1 - Math.abs(gamma1_mag - gamma2_mag) / Math.max(gamma1_mag, gamma2_mag, 0.01);
+            const phaseBalance = 1 - Math.abs(deltaPhase - 180) / 180;
+            state.bridgeBalance = magBalance * phaseBalance;
+            const unbalance = 1 - state.bridgeBalance;
+            state.outputPower = Math.round(unbalance * 100);
+            state.isBalanced = state.bridgeBalance > 0.90;
+
+            let fieldLabel = '非谐振区';
+            let fieldStrength = 0;
+            let sampleRelPos = 0;
+
+            if (cavityDetuning < 3) {
+                if (samplePosition < 0) {
+                    fieldLabel = '腔外(魔T前方)';
+                    fieldStrength = 0;
+                } else if (samplePosition > pistonPosition + 1.0) {
+                    fieldLabel = '腔外(活塞后方)';
+                    fieldStrength = 0;
+                } else {
+                    sampleRelPos = samplePosition / pistonPosition;
+                    sampleRelPos = Math.max(0, Math.min(1, sampleRelPos));
+
+                    // 磁场强度分布：Hx ∝ cos(nπz/L)，在短路板处最大
+                    fieldStrength = Math.abs(Math.cos(n * Math.PI * sampleRelPos));
+
+                    // 磁场波腹位置 = 电场波节位置 = k/n (k=0,1,...,n)
+                    let minDistToBelly = 1;
+                    let nearestBellyIndex = -1;
+                    for (let k = 0; k <= n; k++) {
+                        const bellyPos = k / n;
+                        const dist = Math.abs(sampleRelPos - bellyPos);
+                        if (dist < minDistToBelly) {
+                            minDistToBelly = dist;
+                            nearestBellyIndex = k;
+                        }
+                    }
+
+                    // 磁场波节位置 = 电场波腹位置 = (2k+1)/(2n)
+                    let minDistToNode = 1;
+                    for (let k = 0; k < n; k++) {
+                        const nodePos = (2 * k + 1) / (2 * n);
+                        const dist = Math.abs(sampleRelPos - nodePos);
+                        if (dist < minDistToNode) minDistToNode = dist;
+                    }
+
+                    const bellyThreshold = 1 / (4 * n);
+
+                    if (minDistToBelly < minDistToNode) {
+                        if (minDistToBelly < bellyThreshold * 0.8) {
+                            fieldLabel = `磁场波腹${nearestBellyIndex} (最强-样品位)`;
+                        } else {
+                            fieldLabel = `近磁场波腹${nearestBellyIndex}`;
+                        }
+                    } else {
+                        if (minDistToNode < bellyThreshold * 0.8) {
+                            fieldLabel = `磁场波节 (最弱)`;
+                        } else {
+                            fieldLabel = `过渡区`;
+                        }
+                    }
+                }
+            } else {
+                fieldLabel = '非谐振区';
+                fieldStrength = 0.05;
+            }
+
+            state.fieldPosition = fieldLabel;
+            state.resonantMode = n;
+
+            state.cavityEnhancement = cavityQ * fieldStrength * fieldStrength;
+
+            const wasResonant = state.lastResonant || false;
+            const isResonant = cavityDetuning < 3;
+            if (isResonant && !wasResonant) {
+                log(`📡 腔体达到 TE₁₀,${n} 谐振! L=${pistonPosition.toFixed(1)}mm (${n}×λg/2)，共${n+1}个磁场波腹`, 'success');
+            }
+            state.lastResonant = isResonant;
+
+            if (state.isBalanced && !state.esrEnabled) {
+                state.esrEnabled = true;
+                esrBtn.disabled = false;
+                esrWarning.style.display = 'none';
+                log('✅ 微波桥已达到平衡！ESR扫描功能已解锁', 'success');
+            } else if (!state.isBalanced && state.esrEnabled) {
+                state.esrEnabled = false;
+                esrBtn.disabled = true;
+                esrWarning.style.display = 'block';
+                if (state.esrActive) toggleESRV8();
+                log('⚠️ 微波桥已失衡，ESR扫描功能已锁定', 'warn');
+            }
+
+            currentPhysics = {
+                gamma1: gamma1_mag,
+                phase1: gamma1_phase,
+                gamma2: gamma2_mag,
+                phase2: gamma2_phase,
+                deltaPhase: deltaPhase
+            };
+
+            // 显示数字交换：臂1(匹配负载侧)显示gamma2，臂2(样品腔侧)显示gamma1
+            document.getElementById('gamma1V8').textContent = gamma2_mag.toFixed(2);
+            document.getElementById('gamma2V8').textContent = gamma1_mag.toFixed(2);
+            document.getElementById('phaseDiffV8').textContent = deltaPhase.toFixed(0) + '°';
+            document.getElementById('outputPowerV8').textContent = state.outputPower;
+            document.getElementById('balanceDegreeV8').textContent = (state.bridgeBalance * 100).toFixed(0);
+            document.getElementById('cavityEnhanceV8').textContent = (state.cavityEnhancement * 100).toFixed(0);
+            document.getElementById('fieldPosV8').textContent = state.fieldPosition;
+
+            const intType = document.getElementById('interferenceTypeV8');
+            if (state.isBalanced) {
+                intType.textContent = '相消';
+                intType.style.color = '#27ae60';
+            } else if (deltaPhase < 30 || deltaPhase > 330) {
+                intType.textContent = '相长';
+                intType.style.color = '#e74c3c';
+            } else {
+                intType.textContent = '部分';
+                intType.style.color = '#f39c12';
+            }
+
+            updateSVG();
+        }
+
+        // ==================== SVG 更新 ====================
+        function updateSVG() {
+            // 单螺调配器探针深度：向下伸入腔体
+            const probeNeedle = document.getElementById('probeNeedleV8');
+            probeNeedle.setAttribute('y2', 10 + state.probeDepth * 2);
+
+            // 单螺调配器纵向位置
+            const screwAssembly = document.getElementById('screwAssemblyV8');
+            const posOffset = (state.probePosition - 25) * 0.8;
+            screwAssembly.setAttribute('transform', `translate(${-50 + posOffset}, 20)`);
+
+            // 活塞：右边缘(短路平面)对齐 110+pistonPosition，rect从-3到0
+            const pistonX = 110 + state.pistonPosition;
+            document.getElementById('pistonV8').setAttribute('transform', `translate(${pistonX}, 30)`);
+
+            // 样品：中心对齐，rect左边缘=110+samplePosition-1.65，右边缘=110+samplePosition+1.65
+            const sampleCenterX = 110 + state.samplePosition;
+            document.getElementById('dppSampleV8').setAttribute('x', sampleCenterX - 1.65);
+            document.getElementById('dppSampleTextV8').setAttribute('x', sampleCenterX);
+        }
+
+        // ==================== 微波传输动画 ====================
+        const waveAnim = {
+            group: null,
+            paths: {},
+            lambda_vis: 28,
+            speed: 1.5,
+            initialized: false,
+            init() {
+                this.group = document.getElementById('waveAnimGroup');
+                [
+                    {id:'incident_main', color:'#27ae60', width:2.5, opacity:0.9},
+                    {id:'arm1_incident', color:'#3498db', width:2, opacity:0.8},
+                    {id:'arm2_incident', color:'#9b59b6', width:2, opacity:0.8},
+                    {id:'arm1_reflected', color:'#2980b9', width:2, opacity:0.7, dash:'4,3'},
+                    {id:'arm2_reflected', color:'#8e44ad', width:2, opacity:0.7, dash:'4,3'},
+                    {id:'arm2_transmitted', color:'#9b59b6', width:1.5, opacity:0.45},
+                    {id:'output_e_arm', color:'#f39c12', width:3, opacity:0.9}
+                ].forEach(d => {
+                    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    p.setAttribute('stroke', d.color);
+                    p.setAttribute('stroke-width', d.width);
+                    p.setAttribute('fill', 'none');
+                    p.setAttribute('stroke-linecap', 'round');
+                    p.setAttribute('opacity', d.opacity);
+                    if (d.dash) p.setAttribute('stroke-dasharray', d.dash);
+                    this.group.appendChild(p);
+                    this.paths[d.id] = p;
+                });
+                this.initialized = true;
+            },
+            makeWave(x1, y1, x2, y2, amp, phase, lambda, time, segs=100) {
+                const L = Math.hypot(x2-x1, y2-y1);
+                if (L < 1) return '';
+                const dx = (x2-x1)/L, dy = (y2-y1)/L;
+                const nx = -dy, ny = dx;
+                let d = `M`;
+                for (let i=0; i<=segs; i++) {
+                    const s = i/segs * L;
+                    const px = x1 + dx*s, py = y1 + dy*s;
+                    const wave = amp * Math.sin(2*Math.PI*s/lambda - 2*Math.PI*time + phase);
+                    if (i===0) d += `${(px+nx*wave).toFixed(1)},${(py+ny*wave).toFixed(1)}`;
+                    else d += ` L${(px+nx*wave).toFixed(1)},${(py+ny*wave).toFixed(1)}`;
+                }
+                return d;
+            },
+            makeReflectedWave(x1, y1, x2, y2, amp, phase, lambda, time, segs=100) {
+                const L = Math.hypot(x2-x1, y2-y1);
+                if (L < 1) return '';
+                const dx = (x2-x1)/L, dy = (y2-y1)/L;
+                const nx = -dy, ny = dx;
+                let d = `M`;
+                for (let i=0; i<=segs; i++) {
+                    const s = i/segs * L;
+                    const px = x2 - dx*s, py = y2 - dy*s;
+                    const wave = amp * Math.sin(2*Math.PI*s/lambda - 2*Math.PI*time + phase + Math.PI);
+                    if (i===0) d += `${(px+nx*wave).toFixed(1)},${(py+ny*wave).toFixed(1)}`;
+                    else d += ` L${(px+nx*wave).toFixed(1)},${(py+ny*wave).toFixed(1)}`;
+                }
+                return d;
+            },
+            update() {
+                if (!this.initialized) this.init();
+                const t = Date.now() / 1000 * this.speed;
+                const {gamma1, phase1, gamma2, phase2, deltaPhase} = currentPhysics;
+                const A0 = 5;
+                const C = {x:330, y:170};
+                const Src = {x:330, y:420};
+                const Arm1_end = {x:390 + state.pistonPosition, y:170};
+                // 单螺调配器探针全局x坐标：魔T组translate(280,120)，探针组translate(-50+posOffset,20)，posOffset=(probePosition-25)*0.8
+                const probe2X = 210 + 0.8 * state.probePosition;
+                const Arm2_probe = {x: probe2X, y: 170};
+                // 臂2左端/匹配负载连接处全局坐标（魔T组x=-100，全局280-100=180）
+                const Arm2_load = {x:180, y:170};
+                const E_out = {x:330, y:60};
+
+                this.paths.incident_main.setAttribute('d', this.makeWave(Src.x, Src.y, C.x, C.y, A0, 0, this.lambda_vis, t));
+                this.paths.arm1_incident.setAttribute('d', this.makeWave(C.x, C.y, Arm1_end.x, Arm1_end.y, A0*0.85, 0, this.lambda_vis, t));
+                // 臂2入射波终点为单螺调配器探针处
+                this.paths.arm2_incident.setAttribute('d', this.makeWave(C.x, C.y, Arm2_probe.x, Arm2_probe.y, A0*0.85, 0, this.lambda_vis, t));
+                // 臂2透射波：从探针处继续传播至匹配负载（被吸收），幅度随反射系数减小，即使全插入仍有少量透射
+                const transCoeff = Math.sqrt(Math.max(0.01, 1 - gamma2*gamma2));
+                this.paths.arm2_transmitted.setAttribute('d', this.makeWave(Arm2_probe.x, Arm2_probe.y, Arm2_load.x, Arm2_load.y, A0*0.85*transCoeff, 0, this.lambda_vis, t));
+                this.paths.arm1_reflected.setAttribute('d', this.makeReflectedWave(C.x, C.y, Arm1_end.x, Arm1_end.y, A0*gamma1*0.85, phase1*Math.PI/180, this.lambda_vis, t));
+                // 臂2反射波起始点为单螺调配器探针处，随位置和深度实时响应；深度为0时反射波完全消失
+                this.paths.arm2_reflected.setAttribute('d', this.makeReflectedWave(C.x, C.y, Arm2_probe.x, Arm2_probe.y, A0*gamma2*0.85, phase2*Math.PI/180, this.lambda_vis, t));
+                this.paths.arm2_reflected.setAttribute('opacity', gamma2 > 0.005 ? 0.7 : 0);
+                const outAmp = A0 * Math.max(0.15, Math.sqrt(gamma1**2 + gamma2**2 + 2*gamma1*gamma2*Math.cos(deltaPhase*Math.PI/180)));
+                this.paths.output_e_arm.setAttribute('d', this.makeWave(C.x, C.y, E_out.x, E_out.y, outAmp, deltaPhase*Math.PI/360, this.lambda_vis, t));
+            }
+        };
+
+        // ==================== 驻波显示 ====================
+        let swElements = null;
+
+        function initStandingWave() {
+            const group = document.getElementById('standingWaveGroup');
+            const NS = 'http://www.w3.org/2000/svg';
+
+            // 驻波包络路径
+            const swPath = document.createElementNS(NS, 'path');
+            swPath.setAttribute('fill', 'rgba(52,152,219,0.12)');
+            swPath.setAttribute('stroke', '#3498db');
+            swPath.setAttribute('stroke-width', '1.2');
+            swPath.setAttribute('stroke-dasharray', '2,2');
+            swPath.style.display = 'none';
+            group.appendChild(swPath);
+
+            // 磁场波腹/电场波节 (绿色) —— 预创建12个足够覆盖最大模数
+            const swBellyCircles = [];
+            for (let i = 0; i < 12; i++) {
+                const c = document.createElementNS(NS, 'circle');
+                c.setAttribute('r', 3.5);
+                c.setAttribute('fill', '#27ae60');
+                c.setAttribute('stroke', '#1e8449');
+                c.setAttribute('stroke-width', '0.5');
+                c.style.display = 'none';
+                group.appendChild(c);
+                swBellyCircles.push(c);
+            }
+
+            // 磁场波节/电场波腹 (橙色)
+            const swNodeCircles = [];
+            for (let i = 0; i < 12; i++) {
+                const c = document.createElementNS(NS, 'circle');
+                c.setAttribute('r', 2.5);
+                c.setAttribute('fill', '#f39c12');
+                c.setAttribute('stroke', '#d35400');
+                c.setAttribute('stroke-width', '0.5');
+                c.style.display = 'none';
+                group.appendChild(c);
+                swNodeCircles.push(c);
+            }
+
+            // 驻波文本
+            const swText = document.createElementNS(NS, 'text');
+            swText.setAttribute('text-anchor', 'middle');
+            swText.setAttribute('fill', '#2980b9');
+            swText.setAttribute('font-size', '11');
+            swText.setAttribute('font-weight', 'bold');
+            swText.style.display = 'none';
+            group.appendChild(swText);
+
+            const swTip = document.createElementNS(NS, 'text');
+            swTip.setAttribute('text-anchor', 'middle');
+            swTip.setAttribute('fill', '#2c3e50');
+            swTip.setAttribute('font-size', '9');
+            swTip.setAttribute('font-weight', 'bold');
+            swTip.style.display = 'none';
+            group.appendChild(swTip);
+
+            // 行波路径
+            const twPath = document.createElementNS(NS, 'path');
+            twPath.setAttribute('stroke', '#e67e22');
+            twPath.setAttribute('stroke-width', '1.8');
+            twPath.setAttribute('fill', 'none');
+            twPath.setAttribute('opacity', '0.6');
+            twPath.style.display = 'none';
+            group.appendChild(twPath);
+
+            // 行波箭头
+            const twArrow = document.createElementNS(NS, 'path');
+            twArrow.setAttribute('stroke', '#e67e22');
+            twArrow.setAttribute('stroke-width', '1.5');
+            twArrow.setAttribute('marker-end', 'url(#arrOrange)');
+            twArrow.setAttribute('opacity', '0.7');
+            twArrow.style.display = 'none';
+            group.appendChild(twArrow);
+
+            // 行波文本
+            const twText = document.createElementNS(NS, 'text');
+            twText.setAttribute('text-anchor', 'middle');
+            twText.setAttribute('fill', '#e67e22');
+            twText.setAttribute('font-size', '11');
+            twText.setAttribute('font-weight', 'bold');
+            twText.style.display = 'none';
+            group.appendChild(twText);
+
+            const twTip = document.createElementNS(NS, 'text');
+            twTip.setAttribute('text-anchor', 'middle');
+            twTip.setAttribute('fill', '#e67e22');
+            twTip.setAttribute('font-size', '9');
+            twTip.style.display = 'none';
+            group.appendChild(twTip);
+
+            return { swPath, swBellyCircles, swNodeCircles, swText, swTip, twPath, twArrow, twText, twTip };
+        }
+
+        function updateStandingWave() {
+            if (!swElements) swElements = initStandingWave();
+            const { swPath, swBellyCircles, swNodeCircles, swText, swTip, twPath, twArrow, twText, twTip } = swElements;
+
+            const halfWave = wg.lambda_g * 1000 / 2;
+            const cavityLength = state.pistonPosition;
+            const n = Math.max(1, Math.round(cavityLength / halfWave));
+            const targetLen = n * halfWave;
+            const detuning = Math.abs(cavityLength - targetLen);
+
+            const arm1Start = {x:390, y:170};
+            const arm1End = {x:390 + state.pistonPosition, y:170};
+
+            if (detuning < 5 && n > 0) {
+                // 驻波状态：显示驻波元素，隐藏行波元素
+                twPath.style.display = 'none';
+                twArrow.style.display = 'none';
+                twText.style.display = 'none';
+                twTip.style.display = 'none';
+
+                swPath.style.display = 'block';
+                swText.style.display = 'block';
+                swTip.style.display = 'block';
+
+                const strength = 1 - detuning/5;
+                const segs = Math.max(120, n * 20);
+                let d = '';
+                // 电场振幅包络：Ey ∝ sin(nπz/L)，在导体壁面处为0
+                for (let i=0; i<=segs; i++) {
+                    const t = i/segs;
+                    const x = arm1Start.x + t*(arm1End.x - arm1Start.x);
+                    const envelope = 10 * strength * Math.abs(Math.sin(n * Math.PI * t));
+                    if (i===0) d += `M${x.toFixed(1)},${(arm1Start.y-envelope).toFixed(1)}`;
+                    else d += ` L${x.toFixed(1)},${(arm1Start.y-envelope).toFixed(1)}`;
+                }
+                for (let i=segs; i>=0; i--) {
+                    const t = i/segs;
+                    const x = arm1Start.x + t*(arm1End.x - arm1Start.x);
+                    const envelope = 10 * strength * Math.abs(Math.sin(n * Math.PI * t));
+                    d += ` L${x.toFixed(1)},${(arm1Start.y+envelope).toFixed(1)}`;
+                }
+                d += ' Z';
+                swPath.setAttribute('d', d);
+
+                // 电场波节 = 磁场波腹位置 (绿色大实心圆) —— 样品应置于此
+                for (let k=0; k<12; k++) {
+                    if (k <= n) {
+                        const t = k / n;
+                        const x = arm1Start.x + t*(arm1End.x - arm1Start.x);
+                        swBellyCircles[k].setAttribute('cx', x);
+                        swBellyCircles[k].setAttribute('cy', arm1Start.y);
+                        swBellyCircles[k].style.display = 'block';
+                    } else {
+                        swBellyCircles[k].style.display = 'none';
+                    }
+                }
+
+                // 电场波腹 = 磁场波节位置 (橙色小实心圆)
+                for (let k=0; k<12; k++) {
+                    if (k < n) {
+                        const t = (2 * k + 1) / (2 * n);
+                        const x = arm1Start.x + t*(arm1End.x - arm1Start.x);
+                        swNodeCircles[k].setAttribute('cx', x);
+                        swNodeCircles[k].setAttribute('cy', arm1Start.y);
+                        swNodeCircles[k].style.display = 'block';
+                    } else {
+                        swNodeCircles[k].style.display = 'none';
+                    }
+                }
+
+                swText.setAttribute('x', (arm1Start.x + arm1End.x)/2);
+                swText.setAttribute('y', arm1Start.y - 22);
+                swText.textContent = `TE₁₀,${n} 电场驻波 (L=${cavityLength.toFixed(1)}mm≈${n}λg/2)`;
+
+                swTip.setAttribute('x', (arm1Start.x + arm1End.x)/2);
+                swTip.setAttribute('y', arm1Start.y + 28);
+                swTip.textContent = '绿：磁场波腹/电场波节；橙：磁场波节/电场波腹';
+            } else {
+                // 行波状态：隐藏驻波元素，显示行波元素
+                swPath.style.display = 'none';
+                swText.style.display = 'none';
+                swTip.style.display = 'none';
+                for (let k=0; k<12; k++) {
+                    swBellyCircles[k].style.display = 'none';
+                    swNodeCircles[k].style.display = 'none';
+                }
+
+                twPath.style.display = 'block';
+                twArrow.style.display = 'block';
+                twText.style.display = 'block';
+                twTip.style.display = 'block';
+
+                const coherence = Math.max(0, 1 - detuning / 10);
+                const t = Date.now() / 1000 * 1.5;
+                let d = '';
+                const segs = 60;
+                for (let i=0; i<=segs; i++) {
+                    const s = i/segs;
+                    const x = arm1Start.x + s*(arm1End.x - arm1Start.x);
+                    const amp = 5 * coherence * Math.sin(2*Math.PI*s*3 - 2*Math.PI*t);
+                    if (i===0) d += `M${x.toFixed(1)},${(arm1Start.y+amp).toFixed(1)}`;
+                    else d += ` L${x.toFixed(1)},${(arm1Start.y+amp).toFixed(1)}`;
+                }
+                twPath.setAttribute('d', d);
+
+                const midX = (arm1Start.x + arm1End.x) / 2;
+                twArrow.setAttribute('d', `M${midX-15},${arm1Start.y+18} L${midX+15},${arm1Start.y+18}`);
+
+                twText.setAttribute('x', (arm1Start.x + arm1End.x)/2);
+                twText.setAttribute('y', arm1Start.y - 18);
+                twText.textContent = `行波状态 (失谐 ${detuning.toFixed(1)}mm, 相干度 ${(coherence*100).toFixed(0)}%)`;
+
+                twTip.setAttribute('x', (arm1Start.x + arm1End.x)/2);
+                twTip.setAttribute('y', arm1Start.y + 28);
+                twTip.textContent = '提示：调节活塞使腔长≈n·λg/2以形成驻波';
+            }
+        }
+
+        // ==================== E臂场分布绘制 ====================
+        function drawFieldOverlay() {
+            const canvas = document.getElementById('fieldCanvasV8');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.offsetWidth || 240;
+            const h = canvas.offsetHeight || 105;
+            canvas.width = w;
+            canvas.height = h;
+            ctx.clearRect(0, 0, w, h);
+
+            const {gamma1, gamma2, deltaPhase} = currentPhysics;
+            const outputAmp = Math.sqrt(gamma1**2 + gamma2**2 + 2*gamma1*gamma2*Math.cos(deltaPhase*Math.PI/180));
+            const time = Date.now() / 800;
+
+            const padX = 28, padY = 18;
+            const wgW = w - padX * 2;
+            const wgH = h - padY * 2 - 16;
+            const wgX = padX;
+            const wgY = padY;
+
+            ctx.strokeStyle = 'rgba(41, 128, 185, 0.9)';
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(wgX, wgY, wgW, wgH);
+            ctx.fillStyle = 'rgba(240, 248, 255, 0.5)';
+            ctx.fillRect(wgX, wgY, wgW, wgH);
+
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(wgX, wgY + wgH/2);
+            ctx.lineTo(wgX + wgW, wgY + wgH/2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const cols = 16;
+            const rows = 4;
+            const cellW = wgW / cols;
+            const cellH = wgH / rows;
+
+            for (let i = 0; i < cols; i++) {
+                for (let j = 0; j < rows; j++) {
+                    const cx = wgX + cellW * (i + 0.5);
+                    const cy = wgY + cellH * (j + 0.5);
+                    const x_norm = (j + 0.5) / rows;
+                    const z_norm = i / cols;
+                    const z_phase = 2 * Math.PI * z_norm - 2 * Math.PI * time;
+
+                    const ey = Math.sin(Math.PI * x_norm) * Math.cos(z_phase) * outputAmp;
+                    const hx = -0.6 * Math.sin(Math.PI * x_norm) * Math.sin(z_phase) * outputAmp;
+                    const hz = 0.4 * Math.cos(Math.PI * x_norm) * Math.cos(z_phase) * outputAmp;
+
+                    const eLen = ey * 14;
+                    if (Math.abs(eLen) > 1.0) {
+                        const eColor = `rgba(39, 174, 96, ${0.3 + Math.min(Math.abs(ey),1)*0.55})`;
+                        drawArrow(ctx, cx, cy, cx, cy - eLen, eColor, 1.4);
+                    }
+
+                    const hLen = Math.sqrt(hx*hx + hz*hz) * 20;
+                    if (hLen > 1.0) {
+                        const angle = Math.atan2(hx, hz);
+                        const hx_px = hLen * Math.sin(angle) * 0.5;
+                        const hz_px = hLen * Math.cos(angle) * 0.7;
+                        const hColor = `rgba(41, 128, 185, ${0.3 + Math.min(hLen/20,1)*0.5})`;
+                        drawArrow(ctx, cx - hz_px*0.3, cy - hx_px*0.3, cx + hz_px*0.7, cy + hx_px*0.7, hColor, 1.1);
+                    }
+                }
+            }
+
+            const arrowY = h - 12;
+            ctx.strokeStyle = '#f39c12';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(wgX + 15, arrowY);
+            ctx.lineTo(wgX + wgW - 15, arrowY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(wgX + wgW - 15, arrowY - 5);
+            ctx.lineTo(wgX + wgW - 5, arrowY);
+            ctx.lineTo(wgX + wgW - 15, arrowY + 5);
+            ctx.closePath();
+            ctx.fillStyle = '#f39c12';
+            ctx.fill();
+
+            ctx.fillStyle = '#1a5276';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText('z→', wgX + wgW/2 - 8, arrowY + 14);
+
+            ctx.font = '8px sans-serif';
+            ctx.fillStyle = '#27ae60';
+            ctx.fillText('● Ey', wgX + 5, arrowY + 14);
+            ctx.fillStyle = '#2980b9';
+            ctx.fillText('● H', wgX + 45, arrowY + 14);
+        }
+
+        function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+            const dx = x2 - x1, dy = y2 - y1;
+            const len = Math.sqrt(dx*dx + dy*dy);
+            if (len < 0.5) return;
+            const headLen = 3.5;
+            const headAngle = Math.PI / 7;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            const angle = Math.atan2(dy, dx);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - headAngle), y2 - headLen * Math.sin(angle - headAngle));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + headAngle), y2 - headLen * Math.sin(angle + headAngle));
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // ==================== 示波器系统 ====================
+        let scopeAnimId = null;
+        const WAVE_CACHE_SIZE = 800;
+        let ytCache_ch1 = null;
+        let ytCache_ch2_abs = null;
+        let ytCache_ch2_diff = null;
+        let xyCache_abs = null;
+        let xyCache_diff = null;
+        let cacheVersion = 0;
+        let lastCacheVersion = -1;
+
+        const B0 = 3000, Bm = 500, f_sweep = 50;
+        const B_res = params.h * params.frequency / (params.g_dpp * params.mu_B) * 1e4;
+        const period = 20;
+        const lw = 2;
+
+        function buildCaches() {
+            const baseSignalAmp = 35 + state.bridgeBalance * 15;
+            const baseDiffAmp = 20 + state.bridgeBalance * 12;
+            const signalAmp = baseSignalAmp * state.cavityEnhancement;
+            const diffAmp = baseDiffAmp * state.cavityEnhancement;
+
+            ytCache_ch1 = new Float32Array(WAVE_CACHE_SIZE);
+            ytCache_ch2_abs = new Float32Array(WAVE_CACHE_SIZE);
+            ytCache_ch2_diff = new Float32Array(WAVE_CACHE_SIZE);
+
+            for (let i = 0; i < WAVE_CACHE_SIZE; i++) {
+                const t_s = i / WAVE_CACHE_SIZE * period * 2 / 1000;
+                const omega_t = 2 * Math.PI * f_sweep * t_s;
+                const B = B0 + Bm * Math.sin(omega_t);
+                const detuning = B - B_res;
+
+                ytCache_ch1[i] = B;
+                ytCache_ch2_abs[i] = -1 / (1 + (detuning / lw) ** 2) * signalAmp;
+                ytCache_ch2_diff[i] = 2 * detuning * lw ** 2 / (lw ** 2 + detuning ** 2) ** 2 * diffAmp;
+            }
+
+            const xyPoints = [];
+            for (let i = 0; i <= 400; i++) {
+                const t_s = i / 400 * period / 1000;
+                const omega_t = 2 * Math.PI * f_sweep * t_s;
+                const B = B0 + Bm * Math.sin(omega_t);
+                const detuning = B - B_res;
+                const abs = -1 / (1 + (detuning / lw) ** 2) * signalAmp;
+                const diff = 2 * detuning * lw ** 2 / (lw ** 2 + detuning ** 2) ** 2 * diffAmp;
+                xyPoints.push({ B, abs, diff });
+            }
+            xyPoints.sort((a, b) => a.B - b.B);
+            xyCache_abs = xyPoints.map(p => ({ B: p.B, y: p.abs }));
+            xyCache_diff = xyPoints.map(p => ({ B: p.B, y: p.diff }));
+
+            lastCacheVersion = cacheVersion;
+        }
+
+        function drawScopeV8() {
+            const canvasYT = document.getElementById('scopeCanvasYT');
+            const canvasXY = document.getElementById('scopeCanvasXY');
+            const ctxYT = canvasYT.getContext('2d');
+            const ctxXY = canvasXY.getContext('2d');
+            canvasYT.width = canvasYT.offsetWidth;
+            canvasYT.height = canvasYT.offsetHeight;
+            canvasXY.width = canvasXY.offsetWidth;
+            canvasXY.height = canvasXY.offsetHeight;
+            const w = canvasYT.width, h = canvasYT.height;
+            const w2 = canvasXY.width, h2 = canvasXY.height;
+
+            if (cacheVersion !== lastCacheVersion || ytCache_ch1 === null) {
+                buildCaches();
+            }
+
+            ctxYT.clearRect(0, 0, w, h);
+            ctxXY.clearRect(0, 0, w2, h2);
+
+            const phaseOffset = (Date.now() / 1000 * 0.8) % 1;
+            const startIdx = Math.floor(phaseOffset * WAVE_CACHE_SIZE / 2);
+
+            ctxYT.strokeStyle = '#0f0';
+            ctxYT.lineWidth = 1.5;
+            ctxYT.beginPath();
+            for (let x = 0; x < w; x++) {
+                const idx = (startIdx + Math.floor(x / w * WAVE_CACHE_SIZE / 2)) % WAVE_CACHE_SIZE;
+                const B = ytCache_ch1[idx];
+                const y = h * 0.25 + (B - B0) / Bm * h * 0.15;
+                if (x === 0) ctxYT.moveTo(x, y); else ctxYT.lineTo(x, y);
+            }
+            ctxYT.stroke();
+
+            if (state.esrActive && state.isBalanced) {
+                ctxYT.strokeStyle = '#ff0';
+                ctxYT.lineWidth = 2;
+                ctxYT.beginPath();
+                for (let x = 0; x < w; x++) {
+                    const idx = (startIdx + Math.floor(x / w * WAVE_CACHE_SIZE / 2)) % WAVE_CACHE_SIZE;
+                    const sig = ytCache_ch2_abs[idx];
+                    const y = h * 0.7 + sig;
+                    if (x === 0) ctxYT.moveTo(x, y); else ctxYT.lineTo(x, y);
+                }
+                ctxYT.stroke();
+
+                ctxYT.strokeStyle = '#f0f';
+                ctxYT.lineWidth = 1.5;
+                ctxYT.setLineDash([4, 3]);
+                ctxYT.beginPath();
+                for (let x = 0; x < w; x++) {
+                    const idx = (startIdx + Math.floor(x / w * WAVE_CACHE_SIZE / 2)) % WAVE_CACHE_SIZE;
+                    const sig = ytCache_ch2_diff[idx];
+                    const y = h * 0.7 + sig;
+                    if (x === 0) ctxYT.moveTo(x, y); else ctxYT.lineTo(x, y);
+                }
+                ctxYT.stroke();
+                ctxYT.setLineDash([]);
+            } else if (state.esrActive && !state.isBalanced) {
+                ctxYT.strokeStyle = '#ff0';
+                ctxYT.lineWidth = 1;
+                ctxYT.beginPath();
+                for (let x = 0; x < w; x++) {
+                    const noise = (Math.random() - 0.5) * 15;
+                    if (x === 0) ctxYT.moveTo(x, h * 0.7 + noise); else ctxYT.lineTo(x, h * 0.7 + noise);
+                }
+                ctxYT.stroke();
+            }
+
+            const cx = w2 / 2, cy = h2 / 2;
+            const scaleX = w2 * 0.4 / Bm;
+            const scaleY = h2 * 0.35;
+
+            ctxXY.strokeStyle = 'rgba(0,255,0,0.3)';
+            ctxXY.lineWidth = 1;
+            ctxXY.beginPath();
+            ctxXY.moveTo(0, cy); ctxXY.lineTo(w2, cy);
+            ctxXY.moveTo(cx, 0); ctxXY.lineTo(cx, h2);
+            ctxXY.stroke();
+
+            if (state.esrActive && state.isBalanced && xyCache_abs) {
+                ctxXY.strokeStyle = '#ff0';
+                ctxXY.lineWidth = 2;
+                ctxXY.beginPath();
+                for (let i = 0; i < xyCache_abs.length; i++) {
+                    const p = xyCache_abs[i];
+                    const x = cx + (p.B - B0) * scaleX;
+                    const y = cy + p.y * 0.6;
+                    if (i === 0) ctxXY.moveTo(x, y); else ctxXY.lineTo(x, y);
+                }
+                ctxXY.stroke();
+
+                ctxXY.strokeStyle = '#f0f';
+                ctxXY.lineWidth = 1.5;
+                ctxXY.setLineDash([4, 3]);
+                ctxXY.beginPath();
+                for (let i = 0; i < xyCache_diff.length; i++) {
+                    const p = xyCache_diff[i];
+                    const x = cx + (p.B - B0) * scaleX;
+                    const y = cy + p.y * 0.6;
+                    if (i === 0) ctxXY.moveTo(x, y); else ctxXY.lineTo(x, y);
+                }
+                ctxXY.stroke();
+                ctxXY.setLineDash([]);
+            } else if (state.esrActive && !state.isBalanced) {
+                ctxXY.strokeStyle = '#ff0';
+                ctxXY.lineWidth = 1;
+                ctxXY.beginPath();
+                for (let i = 0; i <= 80; i++) {
+                    const x = cx + (Math.random() - 0.5) * w2 * 0.8;
+                    const y = cy + (Math.random() - 0.5) * 25;
+                    if (i === 0) ctxXY.moveTo(x, y); else ctxXY.lineTo(x, y);
+                }
+                ctxXY.stroke();
+            }
+
+            scopeAnimId = requestAnimationFrame(drawScopeV8);
+        }
+
+        // ==================== 控制函数 ====================
+        function autoBalanceV8() {
+            log('正在执行自动平衡算法...', 'warn');
+            let steps = 0;
+            const interval = setInterval(() => {
+                steps++;
+                const newDepth = state.probeDepth + (Math.random() - 0.5) * 0.5;
+                const newPos = state.probePosition + (Math.random() - 0.5) * 1;
+                state.probeDepth = Math.max(0, Math.min(10, newDepth));
+                state.probePosition = Math.max(0, Math.min(50, newPos));
+                depthSlider.value = state.probeDepth;
+                positionSlider.value = state.probePosition;
+                depthValue.textContent = state.probeDepth.toFixed(1) + ' mm';
+                positionValue.textContent = state.probePosition.toFixed(1) + ' mm';
+                updatePhysics();
+                if (state.isBalanced || steps > 60) {
+                    clearInterval(interval);
+                    if (state.isBalanced) {
+                        log(`✅ 自动平衡完成! 深度=${state.probeDepth.toFixed(2)}mm, 位置=${state.probePosition.toFixed(1)}mm`, 'success');
+                    } else {
+                        log('⚠️ 自动平衡未能达到理想状态，请手动微调', 'warn');
+                    }
+                }
+            }, 80);
+        }
+
+        function resetTunerV8() {
+            state.probeDepth = 5.0;
+            state.probePosition = 25.0;
+            depthSlider.value = 5;
+            positionSlider.value = 25;
+            depthValue.textContent = '5.0 mm';
+            positionValue.textContent = '25.0 mm';
+            updatePhysics();
+            log('单螺调配器已重置');
+        }
+
+        function resetCavityV8() {
+            state.pistonPosition = 190.0;
+            state.samplePosition = 90.0;
+            pistonSlider.value = 190;
+            sampleSlider.value = 90;
+            pistonValue.textContent = '190.0 mm';
+            samplePosValue.textContent = '90.0 mm';
+            clampSamplePosition();
+            cacheVersion++;
+            updatePhysics();
+            log('谐振腔已重置');
+        }
+
+        function tuneCavityV8() {
+            const halfWave = wg.lambda_g * 1000 / 2;
+            const n = Math.round(state.pistonPosition / halfWave);
+            const optimalLength = n * halfWave;
+            state.pistonPosition = Math.max(150, Math.min(200, optimalLength));
+            pistonSlider.value = state.pistonPosition;
+            pistonValue.textContent = state.pistonPosition.toFixed(1) + ' mm';
+
+            clampSamplePosition();
+
+            log(`腔体调谐至 L=${state.pistonPosition.toFixed(1)}mm (${n}λg/2)`, 'success');
+            cacheVersion++;
+            updatePhysics();
+        }
+
+        function toggleESRV8() {
+            if (!state.esrEnabled) {
+                log('❌ 请先调节微波桥至平衡状态！', 'error');
+                return;
+            }
+            state.esrActive = !state.esrActive;
+            const btn = document.getElementById('esrBtnV8');
+            if (state.esrActive) {
+                btn.textContent = '⏹ 停止ESR扫描';
+                btn.style.background = '#e74c3c';
+                log('ESR扫描已开启', 'success');
+                if (!scopeAnimId) drawScopeV8();
+            } else {
+                btn.textContent = '▶ 开启ESR扫描';
+                btn.style.background = '';
+                log('ESR扫描已停止');
+                if (scopeAnimId) { cancelAnimationFrame(scopeAnimId); scopeAnimId = null; }
+            }
+        }
+
+        function clearScopeV8() {
+            if (scopeAnimId) { cancelAnimationFrame(scopeAnimId); scopeAnimId = null; }
+            const canvasYT = document.getElementById('scopeCanvasYT');
+            const canvasXY = document.getElementById('scopeCanvasXY');
+            const ctxYT = canvasYT.getContext('2d');
+            const ctxXY = canvasXY.getContext('2d');
+            ctxYT.clearRect(0, 0, canvasYT.width, canvasYT.height);
+            ctxXY.clearRect(0, 0, canvasXY.width, canvasXY.height);
+            state.esrActive = false;
+            document.getElementById('esrBtnV8').textContent = '▶ 开启ESR扫描';
+            document.getElementById('esrBtnV8').style.background = '';
+        }
+
+        // ==================== 事件监听 ====================
+        depthSlider.addEventListener('input', (e) => {
+            state.probeDepth = parseFloat(e.target.value);
+            depthValue.textContent = state.probeDepth.toFixed(1) + ' mm';
+            cacheVersion++;
+            updatePhysics();
+        });
+        positionSlider.addEventListener('input', (e) => {
+            state.probePosition = parseFloat(e.target.value);
+            positionValue.textContent = state.probePosition.toFixed(1) + ' mm';
+            cacheVersion++;
+            updatePhysics();
+        });
+        pistonSlider.addEventListener('input', (e) => {
+            state.pistonPosition = parseFloat(e.target.value);
+            pistonValue.textContent = state.pistonPosition.toFixed(1) + ' mm';
+            clampSamplePosition();
+            cacheVersion++;
+            updatePhysics();
+        });
+        sampleSlider.addEventListener('input', (e) => {
+            state.samplePosition = parseFloat(e.target.value);
+            samplePosValue.textContent = state.samplePosition.toFixed(1) + ' mm';
+            cacheVersion++;
+            updatePhysics();
+        });
+
+        // ==================== 页面等比例缩放适配 ====================
+        const DESIGN_WIDTH = 1440;
+        function updateScale() {
+            const outer = document.getElementById('scale-outer');
+            const inner = document.getElementById('scale-inner');
+            if (!outer || !inner) return;
+
+            // 获取内容原始高度（未缩放时的自然高度）
+            const contentHeight = inner.scrollHeight;
+
+            // 计算宽高比例，取较小值确保完整显示，且最大不超过1（不放大）
+            const scaleX = window.innerWidth / DESIGN_WIDTH;
+            const scaleY = window.innerHeight / contentHeight;
+            const scale = Math.min(scaleX, scaleY, 1);
+
+            // 应用缩放
+            inner.style.transform = `scale(${scale})`;
+
+            // 设置外层容器尺寸为缩放后的实际尺寸，避免滚动条和空白
+            outer.style.width = (DESIGN_WIDTH * scale) + 'px';
+            outer.style.height = (contentHeight * scale) + 'px';
+        }
+
+        window.addEventListener('resize', updateScale);
+
+        // ==================== 初始化与动画循环 ====================
+        function animate() {
+            waveAnim.update();
+            updateStandingWave();
+            drawFieldOverlay();
+            requestAnimationFrame(animate);
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', () => {
+            clampSamplePosition();
+            updatePhysics();
+            animate();
+            drawScopeV8();
+            // 延迟执行一次缩放计算，确保DOM完全渲染后获取准确高度
+            setTimeout(updateScale, 100);
+        });
+    </script>
+</body>
+</html>
